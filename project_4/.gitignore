@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+dist/
+
+# Environment — NEVER commit real secrets
+.env
+
+# Airflow
+logs/
+airflow.db
+
+# Alerts (local mock slack output)
+alerts/slack.log
+alerts/pager.log
+
+# OS
+.DS_Store
+Thumbs.db 
