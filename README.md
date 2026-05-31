@@ -32,7 +32,7 @@ Edit `.env` with your own passwords if needed (defaults work fine locally).
 ### 3. Start the stack
 
 ```bash
-docker compose up -d
+docker compose --env-file .env up -d
 ```
 
 Wait ~2 minutes for all services to be healthy. Then open:
@@ -75,6 +75,10 @@ FROM audit_results ORDER BY created_at DESC;
 -- Health metrics per run
 SELECT run_id, metric_name, metric_value
 FROM pipeline_metrics ORDER BY run_id, metric_name;
+
+-- Check traceability fields (git_sha and model versions)
+SELECT run_id, git_sha, clip_version, sbert_version, llm_model, status
+FROM pipeline_runs ORDER BY started_at DESC LIMIT 3;
 ```
 
 ### 6. Re-run idempotency test
@@ -102,6 +106,25 @@ LIMIT 1;
 
 Then trigger the DAG. The `audit` task will fail loudly and `eval`
 will be skipped. Check `alerts/slack.log` for the BUZZ BUZZ alert.
+
+---
+
+## Troubleshooting
+
+**Postgres env vars warning on startup**
+If you see WARN messages about POSTGRES_USER or MINIO_ACCESS_KEY being blank, make sure you run with:
+```bash
+docker compose --env-file .env up -d
+```
+
+**Airflow not appearing in Ports tab (Codespaces)**
+Wait 3-4 minutes after startup. Then manually add port 8080 in the Ports tab and set visibility to Public.
+
+**embed_image or embed_text tasks failing**
+Make sure torch and open-clip-torch are installed. The airflow-init container installs them on first run — this takes 5-7 minutes. Check progress with:
+```bash
+docker compose logs airflow-init 2>&1 | tail -20
+```
 
 ---
 
@@ -189,7 +212,7 @@ The webhook URL is stored in the `.env` file and never committed to git.
 
 ## Definition of done checklist
 
-- [x] `make up` brings up all services
+- [x] `docker compose --env-file .env up -d` brings up all services
 - [x] DAG appears in Airflow UI without errors
 - [x] LIMIT=5 run populates all tables and creates pipeline_runs row
 - [x] Re-running LIMIT=5 produces zero new rows (idempotent)

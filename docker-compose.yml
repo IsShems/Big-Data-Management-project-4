@@ -1,7 +1,10 @@
 name: rico-pipeline
 
 x-airflow-common: &airflow-common
-  image: apache/airflow:2.9.3-python3.11
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: rico-pipeline-airflow:2.9.3-python3.11
   env_file:
     - .env
   environment:
@@ -10,13 +13,13 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
     AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__LOGGING__BASE_LOG_FOLDER: /tmp/airflow-logs
     AIRFLOW__WEBSERVER__SECRET_KEY: rico-pipeline-secret
     PYTHONPATH: /opt/airflow
   volumes:
     - ./dags:/opt/airflow/dags
     - ./src:/opt/airflow/src
     - ./alerts:/opt/airflow/alerts
-    - ./logs:/opt/airflow/logs
   networks:
     - rico-net
 
@@ -31,6 +34,7 @@ services:
       POSTGRES_DB: rico
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./migrations/000_create_airflow_db.sql:/docker-entrypoint-initdb.d/000_create_airflow_db.sql:ro
       - ./migrations/001_add_traceability.sql:/docker-entrypoint-initdb.d/001_add_traceability.sql:ro
     ports:
       - "5432:5432"
@@ -100,13 +104,9 @@ services:
     <<: *airflow-common
     entrypoint: >
       /bin/bash -c "
-        pip install --quiet psycopg[binary] pgvector boto3 datasets
-        open-clip-torch sentence-transformers &&
-        airflow db migrate &&
-        airflow users create
-          --username airflow --password airflow
-          --firstname Rico --lastname Pipeline
-          --role Admin --email rico@example.com || true
+        pip install --quiet psycopg2-binary \"psycopg[binary]\" pgvector boto3 datasets torch open-clip-torch sentence-transformers requests &&
+        airflow db init &&
+        airflow users create --username airflow --password airflow --firstname Rico --lastname Pipeline --role Admin --email rico@example.com || true
       "
     depends_on:
       postgres:
@@ -144,4 +144,4 @@ volumes:
 
 networks:
   rico-net:
-    driver: bridge 
+    driver: bridge
