@@ -1,4 +1,4 @@
-# RICO Multimodal Pipeline — Project 4
+# RICO Multimodal Pipeline - Project 4
 
 A production-grade Airflow DAG that ingests RICO Android UI screens,
 embeds them with CLIP and SBERT, extracts structured metadata via a
@@ -7,9 +7,9 @@ local LLM, and audits every run for data quality.
 ## What it does
 
 The pipeline runs 7 stages in order:
-start → ingest → parse → [embed_image, embed_text, extract] → load → audit → eval → finish
+start → ingest → parse → [embed_image, embed_text, extract] -> load -> audit -> eval -> finish
 The three middle stages run in **parallel**. The audit is a circuit
-breaker — if duplicates are found, the pipeline halts and eval is skipped.
+breaker - if duplicates are found, the pipeline halts and eval is skipped.
 
 ## How to run
 
@@ -131,11 +131,11 @@ docker compose logs airflow-init 2>&1 | tail -20
 ## Project structure
 project_4/
 ├── dags/
-│   └── rico_dag.py          # Airflow DAG — orchestration only, no logic
+│   └── rico_dag.py          # Airflow DAG - orchestration only, no logic
 ├── src/rico_pipeline/
 │   ├── init.py           # Shared exceptions
 │   ├── tracing.py            # pipeline_runs table management
-│   ├── ingest.py             # HuggingFace → MinIO + Postgres
+│   ├── ingest.py             # HuggingFace -> MinIO + Postgres
 │   ├── parse.py              # View hierarchy DFS parser
 │   ├── embed.py              # CLIP image + SBERT text embeddings
 │   ├── extract.py            # Ollama LLM structured extraction
@@ -147,7 +147,7 @@ project_4/
 ├── migrations/
 │   └── 001_add_traceability.sql  # New tables + columns
 ├── alerts/                   # Mock Slack output (not committed)
-├── .env.example              # Safe to commit — no real secrets
+├── .env.example              # Safe to commit - no real secrets
 ├── docker-compose.yml
 ├── requirements.txt
 └── pyproject.toml
@@ -203,7 +203,7 @@ All notifications are written to `alerts/slack.log` locally.
 Three messages are posted per run:
 
 1. **Run started** — run_id, LIMIT, trigger type
-2. **Audit failed** — duplicate keys found (CRITICAL — also writes to pager.log)
+2. **Audit failed** — duplicate keys found (CRITICAL - also writes to pager.log)
 3. **Run finished** — status, duration, health summary
 
 The webhook URL is stored in the `.env` file and never committed to git.
